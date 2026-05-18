@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asisten Chatbot PAUD Ceria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f0f4f0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-container {
+            height: calc(100vh - 160px);
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .message-animation {
+            animation: fadeInScale 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background: #8fb339;
+            display: inline-block;
+            border-radius: 50%;
+            animation: bounce 1.3s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="overflow-hidden">
+
+    <nav class="bg-white border-b px-4 py-3 flex items-center justify-between shadow-sm sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="bg-[#8fb339] p-2 rounded-2xl text-white">
+                <i class="fas fa-robot text-xl"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-[#2d4a22] leading-none">Bot PAUD Ceria</h1>
+                <p class="text-[10px] text-green-600 font-semibold uppercase tracking-wider">Asisten Guru Pintar</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button id="themeToggle" class="text-xs bg-orange-100 text-orange-700 px-3 py-1.5 rounded-full font-bold border border-orange-200 hover:bg-orange-200 transition">
+                <i class="fas fa-palette mr-1"></i> Tema: <span id="currentThemeName">Alam Semesta</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex flex-col max-w-2xl mx-auto w-full bg-white shadow-2xl relative overflow-hidden">
+        
+        <!-- Welcome Banner -->
+        <div class="bg-gradient-to-r from-[#8fb339] to-[#a4c652] p-3 text-white text-center text-xs font-medium">
+            <i class="fas fa-info-circle mr-1"></i> Mode Simulasi: Anda berperan sebagai Orang Tua Murid.
+        </div>
+
+        <!-- Messages Container -->
+        <div id="chatWindow" class="chat-container overflow-y-auto p-4 space-y-4 bg-[#fcfaf7]">
+            <!-- Initial Bot Message -->
+            <div class="flex items-start space-x-2 message-animation">
+                <div class="w-8 h-8 rounded-full bg-[#8fb339] flex items-center justify-center text-white text-xs shrink-0 mt-1 shadow-md">
+                    <i class="fas fa-face-smile"></i>
+                </div>
+                <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[85%]">
+                    <p class="text-sm text-gray-700">Halo Ayah dan Bunda! 👋 Selamat datang di asisten digital TK Bintang Kecil.</p>
+                    <p class="text-sm text-gray-700 mt-2">Hari ini kita belajar tentang <strong id="themeText">Alam Semesta</strong>. Apa yang ingin Ananda eksplorasi sekarang?</p>
+                </div>
+            </div>
+
+            <!-- Quick Action Menu -->
+            <div id="quickMenu" class="flex flex-wrap gap-2 pt-2">
+                <button onclick="handleAction('materi')" class="bg-blue-50 text-blue-700 border border-blue-200 px-4 py-2 rounded-2xl text-sm font-semibold hover:bg-blue-100 transition shadow-sm">
+                    📺 Materi Video
+                </button>
+                <button onclick="handleAction('lagu')" class="bg-purple-50 text-purple-700 border border-purple-200 px-4 py-2 rounded-2xl text-sm font-semibold hover:bg-purple-100 transition shadow-sm">
+                    🎵 Lagu Ceria
+                </button>
+                <button onclick="handleAction('cerita')" class="bg-orange-50 text-orange-700 border border-orange-200 px-4 py-2 rounded-2xl text-sm font-semibold hover:bg-orange-100 transition shadow-sm">
+                    📖 Cerita Hari Ini
+                </button>
+                <button onclick="handleAction('tugas')" class="bg-green-50 text-green-700 border border-green-200 px-4 py-2 rounded-2xl text-sm font-semibold hover:bg-green-100 transition shadow-sm">
+                    🎨 Tugas Mewarnai
+                </button>
+            </div>
+        </div>
+
+        <!-- Typing Indicator (Hidden by default) -->
+        <div id="typingIndicator" class="hidden absolute bottom-24 left-6 bg-white/80 px-4 py-2 rounded-full shadow-sm glass-effect flex items-center space-x-2">
+            <span class="text-[10px] font-bold text-gray-400 italic">Bot sedang mengetik</span>
+            <div class="typing-indicator flex space-x-1">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <div class="p-4 bg-white border-t">
+            <div class="relative flex items-center">
+                <input type="text" id="userInput" placeholder="Ketik pertanyaan ke guru..." 
+                       class="w-full pl-4 pr-12 py-3 bg-gray-100 border-none rounded-2xl text-sm focus:ring-2 focus:ring-[#8fb339] outline-none transition">
+                <button id="sendBtn" class="absolute right-2 bg-[#8fb339] text-white w-10 h-10 rounded-xl flex items-center justify-center hover:bg-[#7a9a30] transition shadow-lg">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+            <p class="text-[10px] text-center text-gray-400 mt-2">Dukungan: WhatsApp Business & Telegram Integrasi</p>
+        </div>
+    </main>
+
+    <script>
+        const chatWindow = document.getElementById('chatWindow');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const themeToggle = document.getElementById('themeToggle');
+        const currentThemeName = document.getElementById('currentThemeName');
+        const themeText = document.getElementById('themeText');
+
+        let currentTheme = "Alam Semesta";
+        const themes = ["Alam Semesta", "Binatang Sahabatku", "Diriku Sendiri", "Tanaman Sekitarku"];
+        let themeIndex = 0;
+
+        // Data Konten Berdasarkan Tema
+        const themeData = {
+            "Alam Semesta": {
+                materi: "Mari mengenal Bintang dan Matahari! ☀️ Klik link ini untuk menonton video petualangan luar angkasa: [LINK VIDEO]",
+                lagu: "Ayo bernyanyi lagu 'Bintang Kecil' bersama Ananda! 🎵 Suara ceria Ayah/Bunda akan menambah semangatnya.",
+                cerita: "Dahulu kala, ada sebuah Bulan yang kesepian... 🌙 (Buka aplikasi untuk baca dongeng lengkap)",
+                tugas: "Yuk, minta Ananda mewarnai gambar Roket yang sudah dikirim tadi ya! 🚀 Foto hasilnya ke Guru."
+            },
+            "Binatang Sahabatku": {
+                materi: "Hari ini kita kenalan dengan Gajah yang baik hati! 🐘 Tonton videonya di sini: [LINK VIDEO]",
+                lagu: "Kita nyanyi lagu 'Gajah' yuk! 'Telinganya lebar, hidungnya panjang...' 🎵",
+                cerita: "Kancil dan Buaya sedang bermain di sungai... 🐊 Cerita ini melatih kejujuran lho Bunda.",
+                tugas: "Mari menempel kapas di gambar Domba agar terlihat berbulu lembut! 🐑"
+            }
+            // Tema lainnya dapat ditambahkan di sini
+        };
+
+        // Fungsi mengganti tema
+        themeToggle.addEventListener('click', () => {
+            themeIndex = (themeIndex + 1) % themes.length;
+            currentTheme = themes[themeIndex];
+            currentThemeName.innerText = currentTheme;
+            themeText.innerText = currentTheme;
+            
+            appendBotMessage(`Tema belajar telah diganti menjadi: **${currentTheme}**! Ayo coba menu di bawah lagi.`);
+        });
+
+        // Fungsi kirim pesan dari user
+        function handleSend() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            appendUserMessage(text);
+            userInput.value = '';
+            
+            showTyping(true);
+            setTimeout(() => {
+                showTyping(false);
+                respondToText(text);
+            }, 1200);
+        }
+
+        sendBtn.addEventListener('click', handleSend);
+        userInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') handleSend(); });
+
+        function appendUserMessage(text) {
+            const msg = `
+                <div class="flex justify-end message-animation">
+                    <div class="bg-[#8fb339] text-white p-3 rounded-2xl rounded-tr-none shadow-md max-w-[85%]">
+                        <p class="text-sm">${text}</p>
+                    </div>
+                </div>
+            `;
+            chatWindow.insertAdjacentHTML('beforeend', msg);
+            scrollToBottom();
+        }
+
+        function appendBotMessage(text, isAction = false) {
+            const msg = `
+                <div class="flex items-start space-x-2 message-animation">
+                    <div class="w-8 h-8 rounded-full bg-[#8fb339] flex items-center justify-center text-white text-xs shrink-0 mt-1 shadow-md">
+                        <i class="fas fa-face-smile"></i>
+                    </div>
+                    <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[85%]">
+                        <p class="text-sm text-gray-700">${text}</p>
+                    </div>
+                </div>
+            `;
+            chatWindow.insertAdjacentHTML('beforeend', msg);
+            scrollToBottom();
+        }
+
+        function showTyping(show) {
+            typingIndicator.classList.toggle('hidden', !show);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        // Handle Quick Action Buttons
+        function handleAction(type) {
+            const labels = {
+                materi: "Lihat Materi",
+                lagu: "Minta Lagu",
+                cerita: "Baca Cerita",
+                tugas: "Cek Tugas"
+            };
+            
+            appendUserMessage(labels[type]);
+            showTyping(true);
+            
+            setTimeout(() => {
+                showTyping(false);
+                const response = themeData[currentTheme] ? themeData[currentTheme][type] : themeData["Alam Semesta"][type];
+                appendBotMessage(response);
+            }, 800);
+        }
+
+        // Simple Natural Language Response
+        function respondToText(text) {
+            const input = text.toLowerCase();
+            if (input.includes("halo") || input.includes("pagi")) {
+                appendBotMessage("Halo Bunda! Ada yang bisa dibantu untuk kegiatan Ananda hari ini?");
+            } else if (input.includes("tugas") || input.includes("pr")) {
+                handleAction('tugas');
+            } else if (input.includes("terima kasih") || input.includes("makasih")) {
+                appendBotMessage("Sama-sama Bunda! Selamat mendampingi Ananda bermain sambil belajar ya. ❤️");
+            } else {
+                appendBotMessage("Maaf Bunda, saya belum mengerti pertanyaan itu. Silakan klik menu di bawah atau hubungi Guru secara langsung ya!");
+            }
+        }
+    </script>
+</body>
+</html>
